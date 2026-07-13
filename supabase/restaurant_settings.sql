@@ -31,4 +31,4 @@ create index if not exists restaurant_settings_business_id_idx
 -- insert into public.restaurant_settings
 --   (business_id, slug, name, location_label, logo_url, video_url, is_active, license_end_date)
 -- values
---   (1, 'grandera', 'Grandera', 'Van', null, null, true, '2027-12-31');
+--   (1, 'tamara-han-sofrasi', 'Tamara Han Sofrası', 'Van', null, null, true, '2027-12-31');
