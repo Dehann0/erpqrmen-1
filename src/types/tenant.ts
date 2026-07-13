@@ -1,6 +1,6 @@
 export type RestaurantSettings = {
   id: number | string;
-  business_id: number;
+  business_id: number | string;
   slug: string;
   name: string | null;
   location_label: string | null;

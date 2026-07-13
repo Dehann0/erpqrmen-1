@@ -11,8 +11,8 @@ export default async function TenantMenuPage({ params }: PageProps) {
   const { slug } = await params;
   const result = await loadTenantBySlug(slug);
 
-  if (!result.ok && result.reason === "not_found") {
-    return <RestaurantNotFound slug={slug} />;
+  if (!result.ok && (result.reason === "not_found" || result.reason === "config_error")) {
+    return <RestaurantNotFound slug={slug} detail={result.detail} />;
   }
 
   if (!result.ok && (result.reason === "inactive" || result.reason === "expired")) {
@@ -25,7 +25,7 @@ export default async function TenantMenuPage({ params }: PageProps) {
   }
 
   if (!result.ok) {
-    return <RestaurantNotFound slug={slug} />;
+    return <RestaurantNotFound slug={slug} detail={result.detail} />;
   }
 
   return <MenuApp bundle={result.data} />;
