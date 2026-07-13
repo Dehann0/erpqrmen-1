@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #4c7a70;
+  --secondary: #4a5d4e;
+  --bnav-green: var(--primary);
+  --brand: var(--secondary);
+  --menu-bg: #f9f9f9;
+  --app-max: 32rem;
+  --nh: 118px;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: #e8e8e8;
+  color: #171717;
+  overflow: hidden;
+  height: 100dvh;
+  width: 100%;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  max-width: var(--app-max);
+  overflow: hidden;
+  transform: translateZ(0);
+  background: #111;
+}
+
+@media (min-width: 513px) {
+  .app-shell {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 12px 48px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.badge-sef {
+  background: #ccfbf1;
+  color: #115e59;
+}
+.badge-yeni {
+  background: #d1fae5;
+  color: #065f46;
+}
+.badge-populer {
+  background: #fef3c7;
+  color: #92400e;
+}
+.badge-default {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
