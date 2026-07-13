@@ -1,4 +1,5 @@
-import { createSupabaseServer, getSupabaseEnv } from "@/lib/supabase";
+import { createSupabaseServer, getSupabaseEnv, createSupabaseClient } from "@/lib/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { evaluateLicense, normalizeSlug } from "@/lib/license";
 import { mapCategory, mapProduct } from "@/lib/menu-mapper";
 import type {
@@ -85,7 +86,10 @@ function businessIdVariants(raw: number | string): Array<number | string> {
   return out.length ? out : [raw];
 }
 
-export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResult> {
+export async function loadTenantBySlug(
+  rawSlug: string,
+  client?: SupabaseClient,
+): Promise<TenantLoadResult> {
   const slug = normalizeSlug(rawSlug);
   if (!slug) return { ok: false, reason: "not_found" };
 
@@ -94,17 +98,17 @@ export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResul
     return {
       ok: false,
       reason: "config_error",
-      detail: "NEXT_PUBLIC_SUPABASE_URL / ANON_KEY eksik (Netlify Environment Variables).",
+      detail:
+        "NEXT_PUBLIC_SUPABASE_URL / ANON_KEY eksik veya geçersiz (Netlify Environment Variables).",
     };
   }
 
-  const sb = createSupabaseServer();
+  const sb = client || createSupabaseServer();
 
-  // Step A — restaurant_settings by slug (exact, then ilike fallback)
   let settingsRow: Record<string, unknown> | null = null;
   let settingsError: { message: string; code?: string } | null = null;
 
-  {
+  try {
     const exact = await sb
       .from("restaurant_settings")
       .select("*")
@@ -124,14 +128,26 @@ export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResul
       if (soft.error) settingsError = soft.error;
       else if (soft.data) settingsRow = soft.data as Record<string, unknown>;
     }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      reason: "config_error",
+      detail: `Supabase bağlantı hatası (${env.host}): ${msg}. Netlify env URL/key = debox-sync Project Settings → API.`,
+    };
   }
 
   if (settingsError) {
     console.error("[tenant] restaurant_settings", settingsError.message);
+    const isFetch = /fetch failed|Failed to fetch|NetworkError|aborted/i.test(
+      settingsError.message,
+    );
     return {
       ok: false,
       reason: "config_error",
-      detail: `Supabase: ${settingsError.message}. Tabloya anon SELECT RLS politikası ekle; Netlify env doğru projeyi (debox-sync) göstersin.`,
+      detail: isFetch
+        ? `Sunucu Supabase'e ulaşamadı (${env.host}). Netlify → Environment variables içinde NEXT_PUBLIC_SUPABASE_URL ve ANON_KEY değerlerini debox-sync projesinden aynen yapıştır; sonra Clear cache and deploy.`
+        : `Supabase: ${settingsError.message}. Anon SELECT RLS politikası gerekebilir.`,
     };
   }
 
@@ -139,14 +155,13 @@ export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResul
     return {
       ok: false,
       reason: "not_found",
-      detail: `slug="${slug}" için satır gelmedi. Env farklı Supabase projesine bakıyor olabilir veya RLS anon okumayı engelliyor.`,
+      detail: `slug="${slug}" satırı gelmedi (host=${env.host}). Env farklı projeyi gösteriyor veya RLS anon okumayı engelliyor.`,
     };
   }
 
   const settings = normalizeSettings(settingsRow);
   const license = evaluateLicense(settings);
 
-  // Step B — license guardrails
   if (license.state === "inactive") {
     return { ok: false, reason: "inactive", settings };
   }
@@ -164,40 +179,36 @@ export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResul
     };
   }
 
-  // Step C — products + categories (business_id may be int or text)
   let productRows: Record<string, unknown>[] = [];
   let categoryRows: Record<string, unknown>[] = [];
 
   for (const bid of idVariants) {
-    const first = await sb
-      .from("products")
-      .select("*")
-      .eq("business_id", bid)
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (!first.error && first.data) {
-      productRows = first.data as Record<string, unknown>[];
-    } else {
-      const fallback = await sb.from("products").select("*").eq("business_id", bid);
-      if (!fallback.error && fallback.data) {
-        productRows = (fallback.data as Record<string, unknown>[]).filter((r) => {
-          const a = r.is_active;
-          return a === true || a === 1 || a === "true" || a == null;
-        });
-      }
-    }
-
-    const cats = await sb.from("categories").select("*").eq("business_id", bid);
-    if (!cats.error && cats.data) {
-      categoryRows = cats.data as Record<string, unknown>[];
-    } else {
-      const cats2 = await sb
-        .from("categories")
+    try {
+      const first = await sb
+        .from("products")
         .select("*")
         .eq("business_id", bid)
-        .eq("is_active", true);
-      if (!cats2.error && cats2.data) categoryRows = cats2.data as Record<string, unknown>[];
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+
+      if (!first.error && first.data) {
+        productRows = first.data as Record<string, unknown>[];
+      } else {
+        const fallback = await sb.from("products").select("*").eq("business_id", bid);
+        if (!fallback.error && fallback.data) {
+          productRows = (fallback.data as Record<string, unknown>[]).filter((r) => {
+            const a = r.is_active;
+            return a === true || a === 1 || a === "true" || a == null;
+          });
+        }
+      }
+
+      const cats = await sb.from("categories").select("*").eq("business_id", bid);
+      if (!cats.error && cats.data) {
+        categoryRows = cats.data as Record<string, unknown>[];
+      }
+    } catch (err) {
+      console.error("[tenant] menu fetch", err);
     }
 
     if (productRows.length || categoryRows.length) break;
@@ -232,3 +243,5 @@ export async function loadTenantBySlug(rawSlug: string): Promise<TenantLoadResul
     },
   };
 }
+
+export { createSupabaseClient };
