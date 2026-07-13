@@ -1,11 +1,11 @@
+# Static HTML QR menu — NOT Next.js
 [build]
+  command = "true"
   publish = "."
-  command = "echo Static QR menu"
 
 [build.environment]
   NETLIFY_NEXT_PLUGIN_SKIP = "true"
   NETLIFY_SKIP_FRAMEWORK_DETECTION = "true"
-  FRAMEWORK = "#"
 
 [[headers]]
   for = "/assets/videos/*"
