@@ -1,6 +1,11 @@
 [build]
   publish = "."
-  command = "echo Static QR menu — no build"
+  command = "echo Static QR menu"
+
+[build.environment]
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+  NETLIFY_SKIP_FRAMEWORK_DETECTION = "true"
+  FRAMEWORK = "#"
 
 [[headers]]
   for = "/assets/videos/*"
