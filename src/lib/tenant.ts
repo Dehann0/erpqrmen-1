@@ -155,7 +155,7 @@ export async function loadTenantBySlug(
     return {
       ok: false,
       reason: "not_found",
-      detail: `slug="${slug}" satırı gelmedi (host=${env.host}). Env farklı projeyi gösteriyor veya RLS anon okumayı engelliyor.`,
+      detail: `Bu Supabase projesinde (host=${env.host}) slug="${slug}" satırı yok. Table Editor’da gördüğün debox-sync ile env URL aynı proje mi? debox-sync → Project Settings → API → Project URL’yi Netlify NEXT_PUBLIC_SUPABASE_URL ile karakter karakter karşılaştır. Sonra aynı projede restaurant_settings satırının slug değerini kontrol et.`,
     };
   }
 
