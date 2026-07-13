@@ -155,7 +155,7 @@ export async function loadTenantBySlug(
     return {
       ok: false,
       reason: "not_found",
-      detail: `Bu Supabase projesinde (host=${env.host}) slug="${slug}" satırı yok. Table Editor’da gördüğün debox-sync ile env URL aynı proje mi? debox-sync → Project Settings → API → Project URL’yi Netlify NEXT_PUBLIC_SUPABASE_URL ile karakter karakter karşılaştır. Sonra aynı projede restaurant_settings satırının slug değerini kontrol et.`,
+      detail: `Proje bağlantısı OK (host=${env.host}) ama slug="${slug}" anon key ile BOŞ geldi. Table Editor'da satır görünüyorsa sebep %99 RLS: Authentication → Policies yok. Supabase SQL Editor'da supabase/FIX_RLS_NOW.sql dosyasını çalıştır. Ayrıca Vercel/Netlify'da ANON_KEY olarak Legacy JWT (eyJ... ile başlayan) kullan; sb_publishable_... değil.`,
     };
   }
 
