@@ -14,6 +14,9 @@ export type RestaurantSettings = {
   address: string | null;
   wifi_password: string | null;
   description: string | null;
+  instagram_url: string | null;
+  yoltarifi_url: string | null;
+  degerlendirme_url: string | null;
 };
 
 export type MenuProduct = {

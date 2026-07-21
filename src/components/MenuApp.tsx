@@ -7,7 +7,10 @@ import {
   Coffee,
   Flame,
   Info,
+  Instagram,
+  MapPinned,
   Search,
+  Star,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -25,6 +28,13 @@ type MainCat = "YİYECEKLER" | "İÇECEKLER";
 type Props = {
   bundle: TenantBundle;
 };
+
+function isValidActionUrl(value: string | null | undefined): value is string {
+  if (!value) return false;
+  const v = value.trim();
+  if (!v) return false;
+  return /^https?:\/\//i.test(v) || v.startsWith("mailto:") || v.startsWith("tel:");
+}
 
 function ProductImage({
   src,
@@ -66,6 +76,44 @@ export function MenuApp({ bundle }: Props) {
   const logo = settings.logo_url || "/assets/images/logo.png";
   const video = settings.video_url || "/assets/videos/hero.mp4";
   const wifi = settings.wifi_password || "";
+
+  const actionLinks = useMemo(() => {
+    const items: Array<{
+      key: string;
+      label: string;
+      href: string;
+      Icon: typeof Instagram;
+    }> = [];
+    if (isValidActionUrl(settings.instagram_url)) {
+      items.push({
+        key: "instagram",
+        label: "Instagram",
+        href: settings.instagram_url.trim(),
+        Icon: Instagram,
+      });
+    }
+    if (isValidActionUrl(settings.yoltarifi_url)) {
+      items.push({
+        key: "yoltarifi",
+        label: "Yol Tarifi",
+        href: settings.yoltarifi_url.trim(),
+        Icon: MapPinned,
+      });
+    }
+    if (isValidActionUrl(settings.degerlendirme_url)) {
+      items.push({
+        key: "degerlendirme",
+        label: "Değerlendir",
+        href: settings.degerlendirme_url.trim(),
+        Icon: Star,
+      });
+    }
+    return items;
+  }, [
+    settings.instagram_url,
+    settings.yoltarifi_url,
+    settings.degerlendirme_url,
+  ]);
 
   const enriched = useMemo(
     () =>
@@ -171,25 +219,46 @@ export function MenuApp({ bundle }: Props) {
           <img src={logo} alt={brandName} className="h-[6.5rem] w-[6.5rem] object-contain" />
         </div>
 
-        <div className="mt-auto mb-4 grid grid-cols-2 gap-4">
-          {(
-            [
-              { key: "YİYECEKLER" as const, Icon: UtensilsCrossed },
-              { key: "İÇECEKLER" as const, Icon: Coffee },
-            ] as const
-          ).map(({ key, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => openMain(key)}
-              className="flex aspect-[1.05] flex-col items-center justify-center rounded-2xl border border-white/10 bg-neutral-900/40 px-4 py-6 backdrop-blur-md transition active:scale-[0.97]"
-            >
-              <Icon className="mb-4 h-10 w-10 text-white" strokeWidth={1.5} />
-              <span className="text-center text-sm font-bold tracking-[0.12em] text-white">
-                {key}
-              </span>
-            </button>
-          ))}
+        <div className="mt-auto mb-4 flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-4">
+            {(
+              [
+                { key: "YİYECEKLER" as const, Icon: UtensilsCrossed },
+                { key: "İÇECEKLER" as const, Icon: Coffee },
+              ] as const
+            ).map(({ key, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => openMain(key)}
+                className="flex aspect-[1.05] flex-col items-center justify-center rounded-2xl border border-white/10 bg-neutral-900/40 px-4 py-6 backdrop-blur-md transition active:scale-[0.97]"
+              >
+                <Icon className="mb-4 h-10 w-10 text-white" strokeWidth={1.5} />
+                <span className="text-center text-sm font-bold tracking-[0.12em] text-white">
+                  {key}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {actionLinks.length > 0 ? (
+            <div className="flex flex-wrap justify-center gap-3">
+              {actionLinks.map(({ key, label, href, Icon }) => (
+                <a
+                  key={key}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-w-[7.5rem] flex-1 basis-[30%] flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-neutral-900/40 px-3 py-3.5 backdrop-blur-md transition active:scale-[0.97] sm:flex-none sm:min-w-[8.5rem]"
+                >
+                  <Icon className="h-5 w-5 text-white" strokeWidth={1.6} />
+                  <span className="text-center text-[11px] font-bold tracking-[0.08em] text-white">
+                    {label}
+                  </span>
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
       </main>
 
@@ -387,9 +456,13 @@ export function MenuApp({ bundle }: Props) {
               <span className="mt-1 text-[10px] font-semibold tracking-[0.15em] text-neutral-800">
                 MENU
               </span>
-              <span className="mt-px text-[12px] font-medium leading-none tracking-wide text-neutral-400">
+              <a
+                href="tel:05446988842"
+                className="eniac-premium mt-1.5 inline-flex items-center justify-center rounded-full border border-[#d4af37]/35 bg-neutral-900/80 px-3 py-1 text-[11px] font-semibold tracking-[0.08em] text-[#f3e6b8] backdrop-blur-md transition hover:border-[#d4af37]/55 hover:text-[#fff1c4]"
+                aria-label="Eniac Bilişim ara"
+              >
                 Eniac Bilişim
-              </span>
+              </a>
             </div>
 
             <div className="w-[92px]" aria-hidden />

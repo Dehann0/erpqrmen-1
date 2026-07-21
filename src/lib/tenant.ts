@@ -74,6 +74,26 @@ export function normalizeSettings(row: Record<string, unknown>): RestaurantSetti
     address: pickString(row, ["address", "adres"]),
     wifi_password: pickString(row, ["wifi_password", "wifi", "wifi_pass"]),
     description: pickString(row, ["description", "aciklama", "desc"]),
+    instagram_url: pickString(row, [
+      "instagram_url",
+      "instagram",
+      "instagramUrl",
+      "ig_url",
+    ]),
+    yoltarifi_url: pickString(row, [
+      "yoltarifi_url",
+      "yol_tarifi_url",
+      "maps_url",
+      "directions_url",
+      "google_maps_url",
+    ]),
+    degerlendirme_url: pickString(row, [
+      "değerlendirme_url",
+      "degerlendirme_url",
+      "review_url",
+      "google_review_url",
+      "rating_url",
+    ]),
   };
 }
 
