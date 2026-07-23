@@ -57,11 +57,13 @@ function vimeoIdFromUrl(raw: string): string | null {
 }
 
 function buildYouTubeEmbed(id: string): string {
+  // YouTube arayüzünü mümkün olduğunca gizle; loop için playlist zorunlu
   const params = new URLSearchParams({
     autoplay: "1",
     mute: "1",
-    muted: "1",
     controls: "0",
+    disablekb: "1",
+    fs: "0",
     loop: "1",
     playlist: id,
     playsinline: "1",
@@ -69,10 +71,12 @@ function buildYouTubeEmbed(id: string): string {
     modestbranding: "1",
     showinfo: "0",
     iv_load_policy: "3",
-    disablekb: "1",
-    fs: "0",
+    cc_load_policy: "0",
+    color: "white",
+    autohide: "1",
+    enablejsapi: "0",
   });
-  return `https://www.youtube.com/embed/${id}?${params.toString()}`;
+  return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
 }
 
 function buildVimeoEmbed(id: string): string {
@@ -85,8 +89,34 @@ function buildVimeoEmbed(id: string): string {
     title: "0",
     byline: "0",
     portrait: "0",
+    controls: "0",
   });
   return `https://player.vimeo.com/video/${id}?${params.toString()}`;
+}
+
+function applyYouTubeChromeHideParams(u: URL, videoId?: string | null) {
+  const set = (k: string, v: string) => u.searchParams.set(k, v);
+  set("autoplay", "1");
+  set("mute", "1");
+  set("controls", "0");
+  set("disablekb", "1");
+  set("fs", "0");
+  set("loop", "1");
+  set("playsinline", "1");
+  set("rel", "0");
+  set("modestbranding", "1");
+  set("showinfo", "0");
+  set("iv_load_policy", "3");
+  set("cc_load_policy", "0");
+  set("color", "white");
+  set("autohide", "1");
+  set("enablejsapi", "0");
+  const id =
+    videoId ||
+    u.searchParams.get("playlist") ||
+    u.pathname.split("/").filter(Boolean).pop() ||
+    "";
+  if (id) set("playlist", id);
 }
 
 function ensureEmbedAutoplayParams(src: string): string {
@@ -94,19 +124,20 @@ function ensureEmbedAutoplayParams(src: string): string {
     const u = new URL(src);
     const host = u.hostname.replace(/^www\./, "").toLowerCase();
     if (host.includes("youtube")) {
-      if (!u.searchParams.has("autoplay")) u.searchParams.set("autoplay", "1");
-      if (!u.searchParams.has("mute")) u.searchParams.set("mute", "1");
-      if (!u.searchParams.has("muted")) u.searchParams.set("muted", "1");
-      if (!u.searchParams.has("controls")) u.searchParams.set("controls", "0");
-      if (!u.searchParams.has("loop")) u.searchParams.set("loop", "1");
-      if (!u.searchParams.has("playsinline")) u.searchParams.set("playsinline", "1");
-      const id = u.pathname.split("/").filter(Boolean).pop();
-      if (id && !u.searchParams.get("playlist")) u.searchParams.set("playlist", id);
+      applyYouTubeChromeHideParams(u);
+      // nocookie tercih et
+      if (host.includes("youtube.com") && !host.includes("nocookie")) {
+        u.hostname = "www.youtube-nocookie.com";
+      }
     } else if (host.includes("vimeo")) {
-      if (!u.searchParams.has("autoplay")) u.searchParams.set("autoplay", "1");
-      if (!u.searchParams.has("muted")) u.searchParams.set("muted", "1");
-      if (!u.searchParams.has("loop")) u.searchParams.set("loop", "1");
-      if (!u.searchParams.has("background")) u.searchParams.set("background", "1");
+      u.searchParams.set("autoplay", "1");
+      u.searchParams.set("muted", "1");
+      u.searchParams.set("loop", "1");
+      u.searchParams.set("background", "1");
+      u.searchParams.set("controls", "0");
+      u.searchParams.set("title", "0");
+      u.searchParams.set("byline", "0");
+      u.searchParams.set("portrait", "0");
     }
     return u.toString();
   } catch {

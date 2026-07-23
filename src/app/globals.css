@@ -75,6 +75,45 @@ body {
   display: none;
 }
 
+/* Arka plan videosu: yatay/dikey cover + ortala; iframe chrome kenarda kırpılır */
+.menu-bg-video {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+}
+
+.menu-bg-video__file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+}
+
+.menu-bg-video__embed-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* 16:9 player çerçevesini viewport'a cover et (Shorts dikey içerik merkezde kalır) */
+  width: max(100%, 177.7778vh);
+  height: max(100%, 56.25vw);
+  transform: translate(-50%, -50%) scale(1.45);
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.menu-bg-video__embed {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
 @keyframes eniac-glow {
   0%,
   100% {

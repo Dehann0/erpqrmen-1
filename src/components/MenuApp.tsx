@@ -195,14 +195,14 @@ export function MenuApp({ bundle }: Props) {
 
       {/* Video */}
       <div
-        className={`pointer-events-none absolute inset-0 z-0 overflow-hidden bg-black transition-opacity duration-500 ${
+        className={`menu-bg-video z-0 transition-opacity duration-500 ${
           view === "menu" ? "opacity-0" : "opacity-100"
         }`}
         aria-hidden
       >
         {bgVideo.kind === "file" ? (
           <video
-            className="h-full w-full object-cover object-center"
+            className="menu-bg-video__file"
             autoPlay
             muted
             loop
@@ -211,17 +211,19 @@ export function MenuApp({ bundle }: Props) {
             src={bgVideo.src}
           />
         ) : (
-          <iframe
-            title="Menü arka plan videosu"
-            src={bgVideo.src}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-full min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen={false}
-            loading="eager"
-            tabIndex={-1}
-          />
+          <div className="menu-bg-video__embed-wrap">
+            <iframe
+              title="Menü arka plan videosu"
+              src={bgVideo.src}
+              className="menu-bg-video__embed"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen={false}
+              loading="eager"
+              tabIndex={-1}
+            />
+          </div>
         )}
-        <div className="absolute inset-0 bg-black/45" />
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-black/45" />
       </div>
 
       {/* Landing */}
