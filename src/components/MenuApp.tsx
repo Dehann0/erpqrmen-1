@@ -119,7 +119,7 @@ export function MenuApp({ bundle }: Props) {
     () =>
       products.map((p) => ({
         ...p,
-        mainCategory: inferMainCategory(p.category, p.name),
+        mainCategory: inferMainCategory(p.category),
       })),
     [products],
   );

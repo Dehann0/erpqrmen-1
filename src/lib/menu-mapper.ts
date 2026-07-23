@@ -128,20 +128,148 @@ export function mapCategory(row: Record<string, unknown>): MenuCategory | null {
   };
 }
 
-const DRINK_RE =
-  /i[cç]ecek|kahve|çay|cay|so[gğ]uk|s[iı]cak|cola|me[sş]rubat|smoothie|milkshake|limonata|alkol|kokteyl|cocktail|ayran|nargile|signature|su\b|espresso|latte|mocha|americano|frappe|ice\s*tea|gazoz/;
-const FOOD_RE =
-  /yiyecek|yemek|tatl[iı]|pasta|waffle|k[uü]nefe|pizza|burger|salata|kahvalt[iı]|brunch|tost|sandvi[cç]|ba[sş]lang[iı][cç]|ana\s*yemek|dessert|cake|kurabiye|baklava|dondurma|cheesecake|börek|borek|pide|lahmacun|ızgara|izgara|grill|steak|makarna|çorba|corba/;
+/**
+ * Ana sekme (YİYECEKLER / İÇECEKLER) yalnızca ürünün Supabase `category`
+ * alanından çıkarılır. Ürün adına keyword matching YAPILMAZ.
+ * Alt sekmeler zaten `category` string'inin birebir değeriyle gruplanır.
+ */
+const DRINK_CATEGORY_TOKENS = [
+  "İÇECEK",
+  "İÇECEKLER",
+  "ICECEK",
+  "ICECEKLER",
+  "SIKMA",
+  "SIKMALAR",
+  "MILKSHAKE",
+  "MILKSHAKELER",
+  "KAHVE",
+  "KAHVELER",
+  "ÇAY",
+  "CAY",
+  "ÇAYLAR",
+  "CAYLAR",
+  "SICAK İÇECEK",
+  "SICAK ICECEK",
+  "SICAK İÇECEKLER",
+  "SICAK ICECEKLER",
+  "SOĞUK İÇECEK",
+  "SOGUK ICECEK",
+  "SOĞUK İÇECEKLER",
+  "SOGUK ICECEKLER",
+  "SMOOTHIE",
+  "SMOOTHİE",
+  "SMOOTHIES",
+  "SMOOTHİELER",
+  "LIMONATA",
+  "LİMONATA",
+  "AYRAN",
+  "KOKTEYL",
+  "KOKTEYLLER",
+  "COCKTAIL",
+  "MEŞRUBAT",
+  "MESRUBAT",
+  "GAZOZ",
+  "ESPRESSO",
+  "LATTE",
+  "MOCHA",
+  "AMERICANO",
+  "FRAPPE",
+  "NARGİLE",
+  "NARGILE",
+] as const;
 
-export function inferMainCategory(category: string, productName: string): "YİYECEKLER" | "İÇECEKLER" {
-  const blob = `${category} ${productName}`.toLocaleLowerCase("tr-TR");
-  const compact = blob.replace(/\s+/g, "");
-  if (compact.includes("yiyecek") || compact.includes("yİyecek".toLocaleLowerCase("tr-TR"))) {
+const FOOD_CATEGORY_TOKENS = [
+  "YİYECEK",
+  "YİYECEKLER",
+  "YIYECEK",
+  "YIYECEKLER",
+  "YEMEK",
+  "YEMEKLER",
+  "DÜRÜM",
+  "DURUM",
+  "DÜRÜMLER",
+  "DURUMLER",
+  "TATLI",
+  "TATLILAR",
+  "PASTA",
+  "PASTALAR",
+  "WAFFLE",
+  "KÜNEFE",
+  "KUNEFE",
+  "PIZZA",
+  "BURGER",
+  "SALATA",
+  "SALATALAR",
+  "KAHVALTI",
+  "BRUNCH",
+  "TOST",
+  "SANDVİÇ",
+  "SANDVIC",
+  "BAŞLANGIÇ",
+  "BASLANGIC",
+  "ANA YEMEK",
+  "ANA YEMEKLER",
+  "BÖREK",
+  "BOREK",
+  "PIDE",
+  "LAHMACUN",
+  "IZGARA",
+  "IZGARALAR",
+  "MAKARNA",
+  "ÇORBA",
+  "CORBA",
+] as const;
+
+function normalizeCategoryKey(category: string): string {
+  return String(category || "")
+    .trim()
+    .toLocaleUpperCase("tr-TR")
+    .replace(/\s+/g, " ");
+}
+
+function categoryMatchesToken(categoryKey: string, token: string): boolean {
+  const t = token.toLocaleUpperCase("tr-TR");
+  if (!t) return false;
+  if (categoryKey === t) return true;
+  // "SICAK İÇECEKLER" gibi tam ifadeler ve tekil kökler (KAHVE ⊂ KAHVELER)
+  return categoryKey.includes(t);
+}
+
+export function inferMainCategory(
+  category: string,
+  _productName?: string,
+): "YİYECEKLER" | "İÇECEKLER" {
+  const key = normalizeCategoryKey(category);
+  if (!key) return "YİYECEKLER";
+
+  // Açık ana etiketler önce
+  if (
+    key === "YİYECEKLER" ||
+    key === "YIYECEKLER" ||
+    key === "YİYECEK" ||
+    key === "YIYECEK"
+  ) {
     return "YİYECEKLER";
   }
-  if (compact.includes("icecek") || compact.includes("içecek")) return "İÇECEKLER";
-  if (DRINK_RE.test(blob)) return "İÇECEKLER";
-  if (FOOD_RE.test(blob)) return "YİYECEKLER";
+  if (
+    key === "İÇECEKLER" ||
+    key === "ICECEKLER" ||
+    key === "İÇECEK" ||
+    key === "ICECEK"
+  ) {
+    return "İÇECEKLER";
+  }
+
+  // İçecek türevi kategori adları (ürün adına bakılmaz)
+  for (const token of DRINK_CATEGORY_TOKENS) {
+    if (categoryMatchesToken(key, token)) return "İÇECEKLER";
+  }
+
+  for (const token of FOOD_CATEGORY_TOKENS) {
+    if (categoryMatchesToken(key, token)) return "YİYECEKLER";
+  }
+
+  // Bilinmeyen ama geçerli kategoriler kaybolmasın; varsayılan yiyecek sekmesi
   return "YİYECEKLER";
 }
 
