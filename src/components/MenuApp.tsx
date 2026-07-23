@@ -20,6 +20,7 @@ import {
   getBadgeClass,
   inferMainCategory,
 } from "@/lib/menu-mapper";
+import { resolveBackgroundVideo } from "@/lib/video-url";
 import type { MenuProduct, TenantBundle } from "@/types/tenant";
 
 type View = "home" | "menu";
@@ -74,8 +75,11 @@ export function MenuApp({ bundle }: Props) {
   const brandName = settings.name?.trim() || "Menü";
   const location = settings.location_label?.trim() || "";
   const logo = settings.logo_url || "/assets/images/logo.png";
-  const video = settings.video_url || "/assets/videos/hero.mp4";
   const wifi = settings.wifi_password || "";
+  const bgVideo = useMemo(
+    () => resolveBackgroundVideo(settings.video_url),
+    [settings.video_url],
+  );
 
   const actionLinks = useMemo(() => {
     const items: Array<{
@@ -196,15 +200,27 @@ export function MenuApp({ bundle }: Props) {
         }`}
         aria-hidden
       >
-        <video
-          className="h-full w-full object-cover object-center"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          src={video}
-        />
+        {bgVideo.kind === "file" ? (
+          <video
+            className="h-full w-full object-cover object-center"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            src={bgVideo.src}
+          />
+        ) : (
+          <iframe
+            title="Menü arka plan videosu"
+            src={bgVideo.src}
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-full min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen={false}
+            loading="eager"
+            tabIndex={-1}
+          />
+        )}
         <div className="absolute inset-0 bg-black/45" />
       </div>
 
