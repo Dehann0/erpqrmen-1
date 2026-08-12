@@ -17,6 +17,7 @@ export type RestaurantSettings = {
   instagram_url: string | null;
   yoltarifi_url: string | null;
   degerlendirme_url: string | null;
+  whatsapp_complaint_phone: string | null;
 };
 
 export type MenuProduct = {

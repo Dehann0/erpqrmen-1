@@ -94,6 +94,11 @@ export function normalizeSettings(row: Record<string, unknown>): RestaurantSetti
       "google_review_url",
       "rating_url",
     ]),
+    whatsapp_complaint_phone: pickString(row, [
+      "whatsapp_complaint_phone",
+      "whatsapp_sikayet",
+      "whatsapp_complaint",
+    ]),
   };
 }
 

@@ -9,6 +9,7 @@ import {
   Info,
   Instagram,
   MapPinned,
+  MessageCircle,
   Search,
   Star,
   UtensilsCrossed,
@@ -35,6 +36,15 @@ function isValidActionUrl(value: string | null | undefined): value is string {
   const v = value.trim();
   if (!v) return false;
   return /^https?:\/\//i.test(v) || v.startsWith("mailto:") || v.startsWith("tel:");
+}
+
+function isNonEmptySetting(value: string | null | undefined): value is string {
+  return !!value && value.trim().length > 0;
+}
+
+function toWhatsAppMeHref(phone: string): string {
+  const digits = phone.trim().replace(/\D/g, "");
+  return `https://wa.me/${digits || phone.trim()}`;
 }
 
 function ProductImage({
@@ -112,11 +122,20 @@ export function MenuApp({ bundle }: Props) {
         Icon: Star,
       });
     }
+    if (isNonEmptySetting(settings.whatsapp_complaint_phone)) {
+      items.push({
+        key: "whatsapp_complaint",
+        label: "WhatsApp Şikayet Hattı",
+        href: toWhatsAppMeHref(settings.whatsapp_complaint_phone),
+        Icon: MessageCircle,
+      });
+    }
     return items;
   }, [
     settings.instagram_url,
     settings.yoltarifi_url,
     settings.degerlendirme_url,
+    settings.whatsapp_complaint_phone,
   ]);
 
   const enriched = useMemo(
