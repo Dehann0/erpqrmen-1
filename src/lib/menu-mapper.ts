@@ -112,7 +112,7 @@ export function mapProduct(
       row.prep_time ?? row.hazirlanma_suresi ?? row["hazırlanma_süresi"],
     ),
     category,
-    imageUrl: validImageUrl(row.image_url),
+    imageUrl: validImageUrl(row.image_url ?? row.resim),
     isChefChoice: isTruthyFlag(row.is_chef_choice),
     raw: row,
   };

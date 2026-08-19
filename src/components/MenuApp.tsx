@@ -69,7 +69,15 @@ function ProductImage({
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className={`object-cover ${className || ""}`} loading="lazy" />;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={`object-cover ${className || ""}`}
+      loading="lazy"
+      decoding="async"
+    />
+  );
 }
 
 export function MenuApp({ bundle }: Props) {
@@ -226,7 +234,7 @@ export function MenuApp({ bundle }: Props) {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="none"
             src={bgVideo.src}
           />
         ) : (

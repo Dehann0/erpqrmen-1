@@ -2,9 +2,38 @@ export type ResolvedBackgroundVideo =
   | { kind: "file"; src: string }
   | { kind: "embed"; src: string };
 
-const DEFAULT_VIDEO = "/assets/videos/hero.mp4";
+const LOCAL_VIDEO_DIR = "/assets/videos";
+const DEFAULT_VIDEO = `${LOCAL_VIDEO_DIR}/hero.mp4`;
 
 const DIRECT_VIDEO_EXT = /\.(mp4|webm|ogg|ogv|mov|m4v)(?:[?#]|$)/i;
+
+/** Supabase Storage / uzak URL / dosya adından yerel public yoluna çevir */
+function toLocalAssetsVideoSrc(raw: string): string {
+  const input = String(raw || "").trim();
+  if (!input) return DEFAULT_VIDEO;
+
+  let fileName = "";
+  try {
+    const u = new URL(input);
+    fileName = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
+  } catch {
+    const cleaned = input.replace(/^\.\//, "").replace(/^\/+/, "");
+    fileName = decodeURIComponent(cleaned.split("/").pop() || cleaned);
+  }
+
+  fileName = fileName.split(/[?#]/)[0].trim();
+  if (!fileName) return DEFAULT_VIDEO;
+  if (!DIRECT_VIDEO_EXT.test(fileName)) {
+    // DB'de uzantısız isim tutulmuş olabilir
+    if (/^[\w.\- ()ğüşıöçĞÜŞİÖÇ]+$/i.test(fileName)) {
+      fileName = `${fileName}.mp4`;
+    } else {
+      return DEFAULT_VIDEO;
+    }
+  }
+
+  return encodeURI(`${LOCAL_VIDEO_DIR}/${fileName}`);
+}
 
 function youtubeIdFromUrl(raw: string): string | null {
   try {
@@ -145,56 +174,42 @@ function ensureEmbedAutoplayParams(src: string): string {
   }
 }
 
-/** settings.video_url → arka plan için file veya embed kaynağı */
+/** settings.video_url → arka plan için yerel file veya embed kaynağı */
 export function resolveBackgroundVideo(
   videoUrl: string | null | undefined,
 ): ResolvedBackgroundVideo {
   const raw = String(videoUrl || "").trim();
   if (!raw) return { kind: "file", src: DEFAULT_VIDEO };
 
-  // Relative / local asset paths → HTML5 video
-  if (
-    raw.startsWith("/") ||
-    raw.startsWith("./") ||
-    raw.startsWith("assets/") ||
-    raw.startsWith("/assets/")
-  ) {
-    const src = raw.startsWith("./")
-      ? `/${raw.slice(2)}`
-      : raw.startsWith("assets/")
-        ? `/${raw}`
-        : raw;
-    return { kind: "file", src };
-  }
-
+  // YouTube / Vimeo embed korunur
   const yt = youtubeIdFromUrl(raw);
   if (yt) return { kind: "embed", src: buildYouTubeEmbed(yt) };
 
   const vim = vimeoIdFromUrl(raw);
   if (vim) return { kind: "embed", src: buildVimeoEmbed(vim) };
 
-  if (DIRECT_VIDEO_EXT.test(raw) || raw.startsWith("blob:") || raw.startsWith("data:video")) {
-    return { kind: "file", src: raw };
-  }
-
-  // Hazır embed / player URL'leri
+  // Hazır embed player URL'leri (youtube/vimeo dışı)
   try {
     const u = new URL(raw);
     const path = u.pathname.toLowerCase();
-    if (
-      path.includes("/embed") ||
-      path.includes("/player") ||
-      u.hostname.toLowerCase().includes("player.")
-    ) {
-      return { kind: "embed", src: ensureEmbedAutoplayParams(raw) };
-    }
-    // Bilinmeyen harici http(s) → iframe dene
-    if (u.protocol === "http:" || u.protocol === "https:") {
-      return { kind: "embed", src: ensureEmbedAutoplayParams(raw) };
+    const host = u.hostname.toLowerCase();
+    const isFileOnHost =
+      DIRECT_VIDEO_EXT.test(u.pathname) ||
+      host.includes("supabase.co") ||
+      path.includes("/storage/");
+    if (!isFileOnHost) {
+      if (
+        path.includes("/embed") ||
+        path.includes("/player") ||
+        host.includes("player.")
+      ) {
+        return { kind: "embed", src: ensureEmbedAutoplayParams(raw) };
+      }
     }
   } catch {
-    // fall through
+    // not an absolute URL
   }
 
-  return { kind: "file", src: raw || DEFAULT_VIDEO };
+  // Supabase Storage, uzak .mp4, göreli yol veya dosya adı → public/assets/videos
+  return { kind: "file", src: toLocalAssetsVideoSrc(raw) };
 }
