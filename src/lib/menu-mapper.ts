@@ -49,6 +49,14 @@ export function formatPrepTimeDisplay(value: unknown): string {
 export function validImageUrl(url: unknown): string | null {
   if (isBlank(url)) return null;
   const src = String(url).trim();
+
+  // Supabase görsellerini yerel Vercel köprüsüne yönlendirir
+  const supabasePrefix = "https://qpinyoszwdtcaxxbdnmm.supabase.co/storage/v1/object/public/";
+  if (src.startsWith(supabasePrefix)) {
+    return src.replace(supabasePrefix, "/resim-proxy/");
+  }
+
+  // Eğer yukarıdaki uymuyorsa eski orijinal mantık aynen çalışır (Sıfır Risk Fallback)
   if (/^https?:\/\//i.test(src)) return src;
   if (/^(?:\.\/)?assets\//i.test(src) || src.startsWith("/assets/")) {
     return src.replace(/^\.\//, "").startsWith("/")

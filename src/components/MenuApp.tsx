@@ -20,6 +20,7 @@ import {
   formatBadgeLabel,
   getBadgeClass,
   inferMainCategory,
+  validImageUrl,
 } from "@/lib/menu-mapper";
 import { resolveBackgroundVideo } from "@/lib/video-url";
 import type { MenuProduct, TenantBundle } from "@/types/tenant";
@@ -92,7 +93,7 @@ export function MenuApp({ bundle }: Props) {
 
   const brandName = settings.name?.trim() || "Menü";
   const location = settings.location_label?.trim() || "";
-  const logo = settings.logo_url || "/assets/images/logo.png";
+  const logo = validImageUrl(settings.logo_url) || "/assets/images/logo.png";
   const wifi = settings.wifi_password || "";
   const bgVideo = useMemo(
     () => resolveBackgroundVideo(settings.video_url),
